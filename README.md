@@ -1,20 +1,24 @@
-# Introduction 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project. 
+# App Vivero JossLife
 
-# Getting Started
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
-1.	Installation process
-2.	Software dependencies
-3.	Latest releases
-4.	API references
+Sistema de gestión para viveros que permite la administración de inventario, ventas y usuarios. Desarrollado con tecnología moderna para funcionar tanto en dispositivos móviles como en escritorio.
 
-# Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+## Características Principales
+- **Catálogo de Productos:** Visualización de plantas, precios y detalles.
+- **Carrito de Compras:** Gestión de pedidos y ventas.
+- **Autenticación:** Login seguro para clientes y administradores.
+- **Gestión Multimedia:** Carga y optimización de imágenes de productos.
+- **Multiplataforma:** Disponible para Android (Expo) y Desktop (Electron).
 
-# Contribute
-TODO: Explain how other users and developers can contribute to make your code better. 
+## Tecnologías Utilizadas 
+- **Frontend:** React Native / React
+- **Backend:** Firebase (Firestore, Auth, Storage)
+- **Estilos:** Tailwind CSS / NativeWind
+- **Build Tools:** Vite, Expo CLI
 
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops). You can also seek inspiration from the below readme files:
-- [ASP.NET Core](https://github.com/aspnet/Home)
-- [Visual Studio Code](https://github.com/Microsoft/vscode)
-- [Chakra Core](https://github.com/Microsoft/ChakraCore)
+## Instalación y Ejecución
+1. Clonar el repositorio.
+2. Ejecutar `npm install` para dependencias.
+3. Correr `npm run dev` (Web/Desktop) o `npx expo start` (Móvil).
+
+## Estado del Proyecto
+Actualmente en fase final de desarrollo, con módulos de ventas e inventario completados. Funcionalidades de eventos y asociados planificadas para siguientes iteraciones.
