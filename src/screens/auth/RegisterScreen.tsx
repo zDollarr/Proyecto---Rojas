@@ -15,14 +15,11 @@ import {
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../../navigation/StackNavigator";
 import { COLORS, FONT_SIZES } from "../../../types/index";
-import { auth, db } from "../../firebaseConfig";
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { MaterialIcons } from "@expo/vector-icons"; 
+import { registerUser } from "../../services/authService";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import { MaterialIcons } from "@expo/vector-icons";
 
 // DEFINICIÓN DE TIPOS E INTERFACES
-// Se definen las props para la navegación y el formulario de registro.
 interface CustomAlertProps {
   title: string;
   message: string;
@@ -30,10 +27,13 @@ interface CustomAlertProps {
   onClose: () => void;
 }
 
-type RegisterScreenNavigationProp = StackNavigationProp<RootStackParamList, "Register">;
+type RegisterScreenNavigationProp = StackNavigationProp<
+  RootStackParamList,
+  "Register"
+>;
 
-interface RegisterScreenProps { 
-    navigation: RegisterScreenNavigationProp; 
+interface RegisterScreenProps {
+  navigation: RegisterScreenNavigationProp;
 }
 
 interface RegisterFormData {
@@ -44,11 +44,18 @@ interface RegisterFormData {
 }
 
 // COMPONENTES AUXILIARES
-// Componente modal para mostrar alertas personalizadas.
-const CustomAlert: React.FC<CustomAlertProps> = ({ title, message, visible, onClose }) => (
+const CustomAlert: React.FC<CustomAlertProps> = ({
+  title,
+  message,
+  visible,
+  onClose,
+}) => (
   <Modal animationType="fade" transparent={true} visible={visible} onRequestClose={onClose}>
     <Pressable style={customStyles.alertOverlay} onPress={onClose}>
-      <Pressable style={customStyles.alertContainer} onPress={(e) => e.stopPropagation()}>
+      <Pressable
+        style={customStyles.alertContainer}
+        onPress={(e) => e.stopPropagation()}
+      >
         <Text style={customStyles.alertTitle}>{title}</Text>
         <Text style={customStyles.alertMessage}>{message}</Text>
         <TouchableOpacity style={customStyles.alertButton} onPress={onClose}>
@@ -61,9 +68,7 @@ const CustomAlert: React.FC<CustomAlertProps> = ({ title, message, visible, onCl
 
 // COMPONENTE PRINCIPAL DE REGISTRO
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
-  
   // ESTADO DEL COMPONENTE
-  // Gestión de los campos del formulario, indicadores de carga y visibilidad de contraseñas.
   const [formData, setFormData] = useState<RegisterFormData>({
     username: "",
     email: "",
@@ -83,15 +88,18 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   // GESTIÓN DE ALERTAS
   const showCustomAlert = (title: string, message: string) =>
     setCustomAlert({ visible: true, title, message });
-    
-  const closeCustomAlert = () => setCustomAlert({ ...customAlert, visible: false });
+
+  const closeCustomAlert = () =>
+    setCustomAlert({ ...customAlert, visible: false });
 
   // MANEJO DE FORMULARIO
-  const updateFormData = (field: keyof RegisterFormData, value: string) =>
+  const updateFormData = (
+    field: keyof RegisterFormData,
+    value: string
+  ) =>
     setFormData((prevData) => ({ ...prevData, [field]: value }));
 
   // VALIDACIÓN DE DATOS
-  // Se comprueban requisitos como correo válido, longitud de contraseña y coincidencia entre contraseñas.
   const validateForm = (): boolean => {
     if (!formData.email.trim()) {
       showCustomAlert("ERROR", "Por favor, ingresa un correo electrónico.");
@@ -120,43 +128,31 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
     return true;
   };
 
-  // LÓGICA DE REGISTRO
-  // Verifica si el nombre de usuario existe, crea la cuenta en Authentication y guarda los datos adicionales en Firestore.
+  // LÓGICA DE REGISTRO (usando authService)
   const handleRegister = async () => {
     if (!validateForm()) return;
     setIsLoading(true);
 
     try {
-      const usersCol = collection(db, "users");
-      const q = query(usersCol, where("username", "==", formData.username));
-      const querySnapshot = await getDocs(q);
-      
-      if (!querySnapshot.empty) {
-        setIsLoading(false);
-        showCustomAlert("ERROR", "El nombre de usuario ya está en uso.");
-        return;
-      }
-
-      const res = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-
-      setDoc(doc(db, "users", res.user.uid), {
-          username: formData.username,
-          email: formData.email,
-          role: "client" 
-      })
-      .catch((e) => console.log("Error guardando en background:", e));
-
+      await registerUser(
+        formData.email.trim(),
+        formData.password,
+        formData.username.trim()
+      );
       setIsLoading(false);
       navigation.replace("Home");
-
     } catch (error: any) {
       setIsLoading(false);
       let msg = "Ocurrió un error.";
-      if (error.code === 'auth/email-already-in-use') msg = "El correo ya está registrado.";
+      if (error.message === "USERNAME_EXISTS") {
+        msg = "El nombre de usuario ya está en uso.";
+      } else if (error.code === "auth/email-already-in-use") {
+        msg = "El correo ya está registrado.";
+      }
       showCustomAlert("ERROR", msg);
     }
   };
-  
+
   // RENDERIZADO VISUAL
   return (
     <KeyboardAvoidingView
@@ -176,6 +172,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
         visible={customAlert.visible}
         onClose={closeCustomAlert}
       />
+
       <View style={styles.content}>
         <Image
           source={require("../../../assets/login_image.png")}
@@ -183,7 +180,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
         />
         <Text style={styles.title}>J o s s  L i f e</Text>
         <Text style={styles.subtitle}>Registrar cuenta</Text>
-        
+
         <View style={styles.formContainer}>
           <TextInput
             style={styles.input}
@@ -205,7 +202,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             editable={!isLoading}
             placeholder="Correo electrónico"
           />
-          
+
           <View style={{ position: "relative" }}>
             <TextInput
               style={styles.input}
@@ -229,13 +226,15 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               />
             </TouchableOpacity>
           </View>
-          
+
           <View style={{ position: "relative" }}>
             <TextInput
               style={styles.input}
               placeholderTextColor={COLORS.textSecondary}
               value={formData.confirmPassword}
-              onChangeText={(text) => updateFormData("confirmPassword", text)}
+              onChangeText={(text) =>
+                updateFormData("confirmPassword", text)
+              }
               secureTextEntry={!showConfirmPassword}
               autoCapitalize="none"
               autoCorrect={false}
@@ -244,7 +243,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             />
             <TouchableOpacity
               style={styles.eyeButton}
-              onPress={() => setShowConfirmPassword((prev) => !prev)}
+              onPress={() =>
+                setShowConfirmPassword((prev) => !prev)
+              }
             >
               <MaterialCommunityIcons
                 name={showConfirmPassword ? "eye" : "eye-off"}
@@ -387,7 +388,7 @@ const customStyles = StyleSheet.create({
     alignItems: "center",
   },
   alertContainer: {
-    width: '80%',
+    width: "80%",
     backgroundColor: COLORS.surface,
     padding: 25,
     borderRadius: 15,
@@ -400,14 +401,14 @@ const customStyles = StyleSheet.create({
   alertTitle: {
     fontSize: FONT_SIZES.large,
     color: COLORS.error,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 10,
     fontFamily: "Pacifico",
   },
   alertMessage: {
     fontSize: FONT_SIZES.medium,
     color: COLORS.text,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 20,
     fontFamily: "KalamBold",
   },
@@ -415,12 +416,12 @@ const customStyles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     padding: 12,
     borderRadius: 34,
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
   },
   alertButtonText: {
     color: COLORS.surface,
     fontSize: FONT_SIZES.medium,
-    textAlign: 'center',
+    textAlign: "center",
     fontFamily: "KalamBold",
   },
 });

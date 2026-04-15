@@ -15,14 +15,12 @@ import {
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../../navigation/StackNavigator";
 import { COLORS, FONT_SIZES } from "../../../types/index";
-import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
-import app from "../../firebaseConfig";
-import { getFirestore, collection, query, where, getDocs } from "firebase/firestore";
+import { loginUser, resetPassword } from "../../services/authService";
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { MaterialIcons } from "@expo/vector-icons";
 
+
 // DEFINICIÓN DE TIPOS E INTERFACES
-// Se definen las props para la navegación, el formulario y las alertas personalizadas.
 interface CustomAlertProps {
   title: string;
   message: string;
@@ -41,11 +39,12 @@ interface LoginScreenProps {
   navigation: LoginScreenNavigationProp;
 }
 
+
 // RECURSOS ESTÁTICOS
 const loginImage = require("../../../assets/login_image.png");
 
+
 // COMPONENTES AUXILIARES
-// Componente modal para mostrar alertas personalizadas en lugar de las nativas.
 const CustomAlert: React.FC<CustomAlertProps> = ({ title, message, visible, onClose }) => (
   <Modal animationType="fade" transparent={true} visible={visible} onRequestClose={onClose}>
     <Pressable style={customStyles.alertOverlay} onPress={onClose}>
@@ -60,11 +59,11 @@ const CustomAlert: React.FC<CustomAlertProps> = ({ title, message, visible, onCl
   </Modal>
 );
 
+
 // COMPONENTE PRINCIPAL DE INICIO DE SESIÓN
 const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   
   // ESTADO DEL COMPONENTE
-  // Gestión de datos del formulario, carga, visibilidad de contraseña y alertas.
   const [formData, setFormData] = useState<LoginFormData>({
     email: "",
     password: "",
@@ -77,6 +76,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     message: "",
   });
 
+
   // GESTIÓN DE ALERTAS
   const showCustomAlert = (title: string, message: string): void => {
     setCustomAlert({ visible: true, title, message });
@@ -86,6 +86,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     setCustomAlert({ ...customAlert, visible: false });
   };
 
+
   // MANEJO DE FORMULARIO
   const updateFormData = (field: keyof LoginFormData, value: string): void => {
     setFormData((prevData: LoginFormData) => ({
@@ -94,8 +95,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     }));
   };
 
+
   // VALIDACIÓN DE DATOS
-  // Se verifica que los campos no estén vacíos y cumplan requisitos mínimos antes de enviar.
   const validateForm = (): boolean => {
     if (!formData.email.trim()) {
       showCustomAlert("E R R O R", "Por favor, ingresa tu usuario o correo electrónico.");
@@ -112,40 +113,22 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     return true;
   };
 
+
   // LÓGICA DE AUTENTICACIÓN
-  // Maneja el inicio de sesión. Si el input no es un correo, busca el nombre de usuario en Firestore primero.
   const handleLogin = async () => {
     if (!validateForm()) return;
     setIsLoading(true);
 
     try {
-      let emailToLogin = formData.email.trim();
-      
-      if (!emailToLogin.includes("@")) {
-        const db = getFirestore(app);
-        const usersCol = collection(db, "users");
-        const q = query(usersCol, where("username", "==", emailToLogin));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-          setIsLoading(false);
-          showCustomAlert("E R R O R", "No existe una cuenta con ese nombre de usuario.");
-          return;
-        }
-        emailToLogin = querySnapshot.docs[0].data().email;
-      }
-
-      const auth = getAuth(app);
-      await signInWithEmailAndPassword(auth, emailToLogin, formData.password);
-
+      await loginUser(formData.email.trim(), formData.password);
       setIsLoading(false);
       navigation.replace("Home");
     } catch (error: any) {
       setIsLoading(false);
 
       let errorMsg = "Ocurrió un error. Intenta de nuevo.";
-      if (error.code === "auth/user-not-found") {
-        errorMsg = "No existe una cuenta con esos datos.";
+      if (error.message === "USER_NOT_FOUND") {
+        errorMsg = "No existe una cuenta con ese nombre de usuario.";
       } else if (error.code === "auth/wrong-password") {
         errorMsg = "La contraseña es incorrecta.";
       } else if (error.code === "auth/too-many-requests") {
@@ -162,8 +145,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     }
   };
 
+
   // RECUPERACIÓN DE CONTRASEÑA
-  // Envía un correo de restablecimiento si el usuario olvidó su contraseña.
   const handleForgotPassword = async () => {
     if (!formData.email.trim()) {
       showCustomAlert("Recuperar contraseña", "Por favor, ingresa tu correo electrónico en el campo de usuario.");
@@ -174,9 +157,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
       showCustomAlert("Recuperar contraseña", "Ingresa un correo electrónico válido.");
       return;
     }
+
     try {
-      const auth = getAuth(app);
-      await sendPasswordResetEmail(auth, formData.email.trim());
+      await resetPassword(formData.email.trim());
       showCustomAlert(
         "Correo enviado",
         "Revisa tu bandeja de entrada. Recibirás un enlace para restablecer tu contraseña."
@@ -189,6 +172,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
       showCustomAlert("Recuperar contraseña", msg);
     }
   };
+
 
   // RENDERIZADO VISUAL
   return (
@@ -277,6 +261,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     </KeyboardAvoidingView>
   );
 };
+
 
 // ESTILOS DE PANTALLA
 const styles = StyleSheet.create({
@@ -381,6 +366,7 @@ const styles = StyleSheet.create({
   },
 });
 
+
 // ESTILOS DE COMPONENTES PERSONALIZADOS
 const customStyles = StyleSheet.create({
   alertOverlay: {
@@ -427,6 +413,7 @@ const customStyles = StyleSheet.create({
     fontFamily: "KalamBold",
   },
 });
+
 
 // EXPORTACIÓN
 export default LoginScreen;

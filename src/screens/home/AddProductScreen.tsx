@@ -1,4 +1,5 @@
 // IMPORTACIONES
+import { mediaService, UploadState } from '../../services/mediaService';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -25,6 +26,7 @@ import { db } from '../../firebaseConfig';
 import { COLORS, FONT_SIZES } from '../../types';
 import { RootStackParamList } from '../../navigation/StackNavigator';
 
+
 // CONSTANTES Y TIPOS
 // Se definen las categorías disponibles y las interfaces para los productos y los parámetros de navegación.
 const CATEGORIES = [
@@ -37,6 +39,7 @@ const CATEGORIES = [
   "Otros"
 ];
 
+
 interface Product {
   id: string;
   name: string;
@@ -47,13 +50,16 @@ interface Product {
   stock?: number; 
 }
 
+
 type AddProductParams = {
   AddProduct: {
     productToEdit?: Product;
   };
 };
 
+
 type AddProductRouteProp = RouteProp<AddProductParams, 'AddProduct'>;
+
 
 // COMPONENTE PRINCIPAL
 // Pantalla encargada de crear nuevos productos o editar los existentes.
@@ -66,6 +72,7 @@ const AddProductScreen = () => {
   const productToEdit = route.params?.productToEdit;
   const isEditing = !!productToEdit;
 
+
   // ESTADO DEL FORMULARIO
   // Se inicializan los estados locales para cada campo del producto y el control de la interfaz.
   const [name, setName] = useState('');
@@ -77,6 +84,10 @@ const AddProductScreen = () => {
   const [loading, setLoading] = useState(false);
   const [modalCategoriesVisible, setModalCategoriesVisible] = useState(false);
 
+  // ESTADO DE SUBIDA DE IMAGEN  ← NUEVO
+  const [uploadState, setUploadState] = useState<UploadState>('idle');
+  const [uploadProgress, setUploadProgress] = useState(0);
+
   // ESTADO DE ALERTAS
   const [customAlert, setCustomAlert] = useState<{
     visible: boolean;
@@ -84,6 +95,7 @@ const AddProductScreen = () => {
     message: string;
     buttons?: { text: string; onPress: () => void; style?: 'cancel' | 'destructive' }[];
   }>({ visible: false, title: '', message: '' });
+
 
   // CARGA DE DATOS INICIAL
   // Si se recibe un producto para editar, se rellenan los campos con su información.
@@ -100,6 +112,7 @@ const AddProductScreen = () => {
     }
   }, [isEditing, productToEdit]);
 
+
   // GESTIÓN DE ALERTAS PERSONALIZADAS
   const showCustomAlert = (
     title: string,
@@ -109,9 +122,11 @@ const AddProductScreen = () => {
     setCustomAlert({ visible: true, title, message, buttons });
   };
 
+
   const closeCustomAlert = () => {
     setCustomAlert({ ...customAlert, visible: false, buttons: [] });
   };
+
 
   // PROTECCIÓN DE NAVEGACIÓN
   // Se verifica si hay cambios sin guardar antes de permitir que el usuario salga de la pantalla.
@@ -135,6 +150,7 @@ const AddProductScreen = () => {
         );
     }
   };
+
 
   const handleBackPress = () => {
     if (hasUnsavedChanges()) {
@@ -160,6 +176,7 @@ const AddProductScreen = () => {
     }
   };
 
+
   useEffect(() => {
     const backHandler = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -168,11 +185,13 @@ const AddProductScreen = () => {
     return () => backHandler.remove();
   }, [name, price, stock, category, description, imageUri]);
 
+
   // COMPONENTE VISUAL DE ALERTA
   const CustomAlert: React.FC = () => {
     const alertButtons = customAlert.buttons && customAlert.buttons.length > 0
       ? customAlert.buttons
       : [{ text: "OK", onPress: closeCustomAlert }];
+
 
     return (
       <Modal
@@ -213,6 +232,7 @@ const AddProductScreen = () => {
     );
   };
 
+
   // GESTIÓN DE IMÁGENES
   // Funciones para seleccionar imágenes desde la cámara o la galería del dispositivo.
   const handleCamera = async () => {
@@ -230,6 +250,7 @@ const AddProductScreen = () => {
     if (!result.canceled) setImageUri(result.assets[0].uri);
   };
 
+
   const handleGallery = async () => {
     closeCustomAlert();
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -246,6 +267,7 @@ const AddProductScreen = () => {
     if (!result.canceled) setImageUri(result.assets[0].uri);
   };
 
+
   const pickImage = () => {
     showCustomAlert(
       "Subir Foto",
@@ -257,7 +279,8 @@ const AddProductScreen = () => {
     );
   };
 
-  // GUARDADO DE DATOS
+
+  // GUARDADO DE DATOS  ← MODIFICADO: ahora sube imagen a Storage antes de guardar en Firestore
   // Se validan los campos obligatorios y se envía la información a Firestore (creación o actualización).
   const handleSave = async () => {
     if (!name || !price) {
@@ -266,71 +289,97 @@ const AddProductScreen = () => {
     }
 
     setLoading(true);
-
     const finalCategory = category || "Otros";
-    const productData = {
-        name: name,
-        price: parseFloat(price),
-        stock: parseInt(stock) || 0,
-        category: finalCategory, 
-        description: description || '',
-        image: imageUri || '',
-    };
-    
+
     try {
-      if (isEditing && productToEdit) {
-        const productRef = doc(db, "products", productToEdit.id);
-        
-        updateDoc(productRef, productData)
-            .catch(e => console.log("Sincronización pendiente:", e));
+      // Si hay imagen local nueva, subirla primero a Storage
+      let finalImageUrl = imageUri || '';
+      const isLocalImage = imageUri && imageUri.startsWith('file');
 
-        setLoading(false); 
-        showCustomAlert(
-            "¡Actualizado!", 
-            "Los cambios se han guardado correctamente.",
-            [{ 
-               text: "OK", 
-               onPress: () => {
-                 closeCustomAlert();
-                 navigation.goBack();
-               } 
-            }]
-          );
+      if (isLocalImage && imageUri) {
+        // Si estamos editando, borramos la imagen anterior
+        if (isEditing && productToEdit?.id) {
+          await mediaService.deleteProductImage(productToEdit.id);
+        }
 
-      } else {
-        const newProduct = { ...productData, createdAt: new Date() };
-        
-        addDoc(collection(db, "products"), newProduct)
-            .catch(e => console.log("Sincronización pendiente:", e));
+        const productId = isEditing && productToEdit?.id
+          ? productToEdit.id
+          : `temp_${Date.now()}`;
 
-        setLoading(false);
-        showCustomAlert(
-            "¡Éxito!", 
-            "Producto agregado correctamente.",
-            [{ 
-               text: "Genial", 
-               onPress: () => {
-                 closeCustomAlert();
-                 setName(''); 
-                 setPrice('');
-                 setStock('');
-                 navigation.goBack();
-               } 
-            }]
-          );
+        await new Promise<void>((resolve, reject) => {
+          mediaService.uploadProductImage(imageUri, productId, (progress) => {
+            setUploadState(progress.state);
+            setUploadProgress(progress.progress);
+
+            if (progress.state === 'success' && progress.downloadURL) {
+              finalImageUrl = progress.downloadURL;
+              resolve();
+            } else if (progress.state === 'error') {
+              reject(new Error(progress.error || 'Error al subir imagen'));
+            }
+          });
+        });
       }
 
-    } catch (error) {
-      console.error("Error al iniciar guardado:", error);
+      const productData = {
+        name,
+        price: parseFloat(price),
+        stock: parseInt(stock) || 0,
+        category: finalCategory,
+        description: description || '',
+        image: finalImageUrl,
+      };
+
+      if (isEditing && productToEdit) {
+        const productRef = doc(db, "products", productToEdit.id);
+        await updateDoc(productRef, productData);
+        setLoading(false);
+        setUploadState('idle');
+        showCustomAlert(
+          "¡Actualizado!", 
+          "Los cambios se han guardado correctamente.",
+          [{ 
+            text: "OK", 
+            onPress: () => {
+              closeCustomAlert();
+              navigation.goBack();
+            } 
+          }]
+        );
+      } else {
+        await addDoc(collection(db, "products"), { ...productData, createdAt: new Date() });
+        setLoading(false);
+        setUploadState('idle');
+        showCustomAlert(
+          "¡Éxito!", 
+          "Producto agregado correctamente.",
+          [{ 
+            text: "Genial", 
+            onPress: () => {
+              closeCustomAlert();
+              setName(''); 
+              setPrice('');
+              setStock('');
+              navigation.goBack();
+            } 
+          }]
+        );
+      }
+
+    } catch (error: any) {
+      console.error("Error al guardar:", error);
       setLoading(false);
-      showCustomAlert("Error", "Ocurrió un problema inesperado.");
+      setUploadState('error');
+      showCustomAlert("Error", error.message || "Ocurrió un problema inesperado.");
     }
   };
+
 
   // RENDERIZADO VISUAL
   return (
     <SafeAreaView style={styles.container}>
         <CustomAlert />
+
 
         {/* Modal de selección de categorías */}
         <Modal
@@ -359,6 +408,7 @@ const AddProductScreen = () => {
                 <MaterialIcons name="close" size={20} color="#ff4444" />
               </TouchableOpacity>
 
+
               <FlatList
                 data={CATEGORIES}
                 keyExtractor={(item) => item}
@@ -380,6 +430,7 @@ const AddProductScreen = () => {
             </View>
           </Pressable>
         </Modal>
+
 
         {/* Formulario principal */}
         <KeyboardAvoidingView 
@@ -414,6 +465,7 @@ const AddProductScreen = () => {
             )}
             </TouchableOpacity>
 
+
             <View style={styles.formContainer}>
                 <Text style={styles.label}>Nombre</Text>
                 <View style={styles.inputContainer}>
@@ -425,6 +477,7 @@ const AddProductScreen = () => {
                         onChangeText={setName}
                     />
                 </View>
+
 
                 <View style={{flexDirection: 'row', gap: 10}}>
                     {/* Campo de Precio */}
@@ -442,6 +495,7 @@ const AddProductScreen = () => {
                         </View>
                     </View>
 
+
                     {/* Campo de Stock */}
                     <View style={{flex: 1}}>
                         <Text style={styles.label}>Stock</Text>
@@ -457,6 +511,7 @@ const AddProductScreen = () => {
                         </View>
                     </View>
                 </View>
+
 
                 <Text style={styles.label}>Categoría</Text>
                 <TouchableOpacity 
@@ -475,6 +530,7 @@ const AddProductScreen = () => {
                     />
                 </TouchableOpacity>
 
+
                 <Text style={styles.label}>Descripción</Text>
                 <View style={[styles.inputContainer, styles.textAreaContainer]}>
                     <TextInput
@@ -489,6 +545,8 @@ const AddProductScreen = () => {
                 </View>
             </View>
 
+
+            {/* BOTÓN GUARDAR ← MODIFICADO: muestra progreso de subida */}
             <TouchableOpacity 
                 style={[styles.saveButton, loading && styles.disabledButton]} 
                 onPress={handleSave}
@@ -496,7 +554,14 @@ const AddProductScreen = () => {
                 activeOpacity={0.8}
             >
             {loading ? (
-                <ActivityIndicator color="#fff" />
+                <View style={{ alignItems: 'center' }}>
+                  <ActivityIndicator color="#fff" />
+                  {uploadState === 'uploading' && (
+                    <Text style={[styles.saveButtonText, { fontSize: 13, marginTop: 4 }]}>
+                      Subiendo imagen... {uploadProgress}%
+                    </Text>
+                  )}
+                </View>
             ) : (
                 <Text style={styles.saveButtonText}>
                     {isEditing ? "Guardar Cambios" : "Publicar Producto"}
@@ -504,11 +569,13 @@ const AddProductScreen = () => {
             )}
             </TouchableOpacity>
 
+
         </ScrollView>
         </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
+
 
 // ESTILOS DE PANTALLA
 const styles = StyleSheet.create({
@@ -742,6 +809,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
 });
+
 
 // EXPORTACIÓN
 export default AddProductScreen;

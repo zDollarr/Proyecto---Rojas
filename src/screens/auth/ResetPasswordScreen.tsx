@@ -15,12 +15,10 @@ import {
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../../navigation/StackNavigator";
 import { COLORS, FONT_SIZES } from "../../../types/index";
-import { getAuth, sendPasswordResetEmail } from "firebase/auth";
-import app from "../../firebaseConfig";
+import { resetPassword } from "../../services/authService";
 import { MaterialIcons } from "@expo/vector-icons";
 
 // DEFINICIÓN DE TIPOS E INTERFACES
-// Se definen las props para la navegación y el formulario de recuperación.
 interface CustomAlertProps {
   title: string;
   message: string;
@@ -28,10 +26,13 @@ interface CustomAlertProps {
   onClose: () => void;
 }
 
-type ResetPasswordScreenNavigationProp = StackNavigationProp<RootStackParamList, keyof RootStackParamList>;
+type ResetPasswordScreenNavigationProp = StackNavigationProp<
+  RootStackParamList,
+  keyof RootStackParamList
+>;
 
-interface ResetPasswordScreenProps { 
-    navigation: ResetPasswordScreenNavigationProp; 
+interface ResetPasswordScreenProps {
+  navigation: ResetPasswordScreenNavigationProp;
 }
 
 interface FormData {
@@ -39,11 +40,18 @@ interface FormData {
 }
 
 // COMPONENTES AUXILIARES
-// Componente modal para mostrar alertas personalizadas.
-const CustomAlert: React.FC<CustomAlertProps> = ({ title, message, visible, onClose }) => (
+const CustomAlert: React.FC<CustomAlertProps> = ({
+  title,
+  message,
+  visible,
+  onClose,
+}) => (
   <Modal animationType="fade" transparent={true} visible={visible} onRequestClose={onClose}>
     <Pressable style={customStyles.alertOverlay} onPress={onClose}>
-      <Pressable style={customStyles.alertContainer} onPress={(e) => e.stopPropagation()}>
+      <Pressable
+        style={customStyles.alertContainer}
+        onPress={(e) => e.stopPropagation()}
+      >
         <Text style={customStyles.alertTitle}>{title}</Text>
         <Text style={customStyles.alertMessage}>{message}</Text>
         <TouchableOpacity style={customStyles.alertButton} onPress={onClose}>
@@ -56,9 +64,7 @@ const CustomAlert: React.FC<CustomAlertProps> = ({ title, message, visible, onCl
 
 // COMPONENTE PRINCIPAL DE RECUPERACIÓN
 const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ navigation }) => {
-  
   // ESTADO DEL COMPONENTE
-  // Se maneja el correo ingresado, el estado de carga y la visibilidad de alertas.
   const [formData, setFormData] = useState<FormData>({
     email: "",
   });
@@ -72,28 +78,34 @@ const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ navigation })
   // GESTIÓN DE ALERTAS
   const showCustomAlert = (title: string, message: string) =>
     setCustomAlert({ visible: true, title, message });
-    
-  const closeCustomAlert = () => setCustomAlert({ ...customAlert, visible: false });
+
+  const closeCustomAlert = () =>
+    setCustomAlert({ ...customAlert, visible: false });
 
   // MANEJO DE FORMULARIO
   const updateFormData = (field: keyof FormData, value: string) =>
     setFormData((prevData) => ({ ...prevData, [field]: value }));
 
-  // LÓGICA DE RECUPERACIÓN
-  // Se valida el correo y se envía la solicitud de restablecimiento a Firebase.
+  // LÓGICA DE RECUPERACIÓN (usando authService)
   const handleResetPassword = async () => {
     if (!formData.email.trim()) {
-      showCustomAlert("Recuperar contraseña", "Por favor, ingresa tu correo electrónico.");
+      showCustomAlert(
+        "Recuperar contraseña",
+        "Por favor, ingresa tu correo electrónico."
+      );
       return;
     }
     if (!formData.email.includes("@") || !formData.email.includes(".")) {
-      showCustomAlert("Recuperar contraseña", "Correo electrónico no válido.");
+      showCustomAlert(
+        "Recuperar contraseña",
+        "Correo electrónico no válido."
+      );
       return;
     }
+
     setIsLoading(true);
     try {
-      const auth = getAuth(app);
-      await sendPasswordResetEmail(auth, formData.email.trim());
+      await resetPassword(formData.email.trim());
       setIsLoading(false);
       showCustomAlert(
         "Correo enviado",
@@ -136,7 +148,7 @@ const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ navigation })
         />
         <Text style={styles.title}>J o s s  L i f e</Text>
         <Text style={styles.subtitle}>Restablece tu contraseña</Text>
-        
+
         <View style={styles.formContainer}>
           <TextInput
             style={styles.input}
@@ -162,7 +174,7 @@ const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ navigation })
         </View>
 
         <View style={styles.linksContainer}>
-          <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+          <TouchableOpacity onPress={() => navigation.navigate("Login")}>
             <Text style={styles.link}>Volver a iniciar sesión</Text>
           </TouchableOpacity>
         </View>
@@ -270,7 +282,7 @@ const customStyles = StyleSheet.create({
     alignItems: "center",
   },
   alertContainer: {
-    width: '80%',
+    width: "80%",
     backgroundColor: COLORS.surface,
     padding: 25,
     borderRadius: 15,
@@ -283,14 +295,14 @@ const customStyles = StyleSheet.create({
   alertTitle: {
     fontSize: FONT_SIZES.large,
     color: COLORS.error,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 10,
     fontFamily: "Pacifico",
   },
   alertMessage: {
     fontSize: FONT_SIZES.medium,
     color: COLORS.text,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 20,
     fontFamily: "KalamBold",
   },
@@ -298,12 +310,12 @@ const customStyles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     padding: 12,
     borderRadius: 34,
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
   },
   alertButtonText: {
     color: COLORS.surface,
     fontSize: FONT_SIZES.medium,
-    textAlign: 'center',
+    textAlign: "center",
     fontFamily: "KalamBold",
   },
 });

@@ -3,7 +3,8 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebaseConfig"; 
-import { Product } from "../types"; 
+import { Product } from "../types";
+import { calculateCartTotal, calculateCartCount } from "../utils/cartUtils";
 
 // DEFINICIÓN DE TIPOS
 // Aquí se define qué estructura tendrá cada producto en el carrito y qué funciones podrán usar los componentes.
@@ -132,8 +133,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // CÁLCULO DE TOTALES
   // Se calcula cuánto dinero es el total y cuántos productos hay en total.
-  const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const total = calculateCartTotal(cart);
+  const cartCount = calculateCartCount(cart);
 
   // RENDERIZADO
   return (
