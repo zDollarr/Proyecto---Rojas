@@ -1,11 +1,6 @@
-// src/services/ProductService.ts
-
-// Importamos la base de datos.
-// Como tu firebaseConfig.ts está en 'src/', subimos un nivel con '../'
 import { db } from "../firebaseConfig"; 
 import { collection, getDocs } from "firebase/firestore";
 
-// Definimos cómo se ve un producto (copiado de tu HomeScreen)
 export interface Product {
   id: string;
   name: string;
@@ -15,8 +10,6 @@ export interface Product {
   description?: string;
   stock?: number;
 }
-
-// Este objeto solo se encargará de pedir datos a Firebase
 export const ProductService = {
   getAllProducts: async (): Promise<Product[]> => {
     try {

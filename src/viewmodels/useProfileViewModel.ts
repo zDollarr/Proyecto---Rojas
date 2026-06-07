@@ -1,4 +1,3 @@
-// src/viewmodels/useProfileViewModel.ts
 import { useState, useEffect } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { auth } from "../firebaseConfig";

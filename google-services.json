@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "670097166482",
+    "project_id": "joife-9007e",
+    "storage_bucket": "joife-9007e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:670097166482:android:bfb8eae64876e5f590164b",
+        "android_client_info": {
+          "package_name": "com.zdollarrr.miapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJE2ZK0wSXEoyhnwi9eVeWR2WwqI_Zb1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

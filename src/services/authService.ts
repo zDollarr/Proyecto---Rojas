@@ -1,4 +1,3 @@
-// src/services/authService.ts
 import { 
   getAuth, 
   signInWithEmailAndPassword, 
@@ -20,7 +19,6 @@ import app from "../firebaseConfig";
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Registro de usuario
 export const registerUser = async (
   email: string,
   password: string,
@@ -36,10 +34,7 @@ export const registerUser = async (
     throw new Error("USERNAME_EXISTS");
   }
 
-  // Crear usuario en authentication
   const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-
-  // Guardar datos adicionales en firestore
   await setDoc(doc(db, "users", userCredential.user.uid), {
     username,
     email,
@@ -49,7 +44,6 @@ export const registerUser = async (
   return userCredential;
 };
 
-// login
 export const loginUser = async (
   emailOrUsername: string,
   password: string
